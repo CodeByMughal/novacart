@@ -1,0 +1,18 @@
+# Service for PostgreSQL.
+# ClusterIP = reachable ONLY inside the cluster. The database must never be public.
+# Other pods connect to the DNS name "postgres" (full name: postgres.novacart.svc.cluster.local).
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: novacart
+  labels:
+    app: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres          # send traffic to pods with this label
+  ports:
+    - name: postgres
+      port: 5432           # port of the Service
+      targetPort: 5432     # port on the pod

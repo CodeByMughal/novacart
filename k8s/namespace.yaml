@@ -1,0 +1,9 @@
+# A Namespace is a folder inside the cluster. Everything NovaCart creates lives in
+# "novacart", so one command (`kubectl delete namespace novacart`) removes it all,
+# and our names cannot clash with anything else in the cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: novacart
+  labels:
+    app.kubernetes.io/part-of: novacart

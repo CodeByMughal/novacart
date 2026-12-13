@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NovaCart{% endblock %} · NovaCart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>:root { --accent: {{ accent }}; }</style>
+</head>
+<body data-version="{{ version }}">
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('index') }}" id="brand">
+        <span class="brand-mark"></span> NovaCart
+      </a>
+      <nav class="nav-links">
+        <a href="{{ url_for('index') }}" id="nav-shop" class="{{ 'active' if request.endpoint in ('index', 'product') }}">Shop</a>
+        <a href="{{ url_for('orders') }}" id="nav-orders" class="{{ 'active' if request.endpoint == 'orders' }}">Orders</a>
+        <a href="{{ url_for('status') }}" id="nav-status" class="{{ 'active' if request.endpoint == 'status' }}">Status</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>NovaCart · a microservices demo for CI/CD on Kubernetes</span>
+      <span>
+        <span class="chip" id="served-by"><span class="dot"></span>pod <span class="mono">{{ pod }}</span></span>
+        <span class="chip" id="app-version">v{{ version }}</span>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>

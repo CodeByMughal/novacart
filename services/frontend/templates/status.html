@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}System status{% endblock %}
+{% block content %}
+<div class="card status-hero" id="overall-status" data-status="{{ 'ok' if all_ok else 'degraded' }}">
+  <span class="pulse {{ 'good' if all_ok else 'bad' }}"></span>
+  <div>
+    <h1>{% if all_ok %}All systems operational{% else %}Some services are degraded{% endif %}</h1>
+    <span class="muted">Live check of every service's readiness endpoint. Refresh to re-check.</span>
+  </div>
+</div>
+
+<div class="status-grid">
+  {% for s in services %}
+  <div class="card svc" id="status-{{ s.key }}" data-status="{{ 'ok' if s.ok else 'down' }}">
+    <div class="svc-head">
+      <span class="svc-name">{{ s.name }}</span>
+      {% if s.ok %}<span class="badge good">Healthy</span>{% else %}<span class="badge bad">Down</span>{% endif %}
+    </div>
+    <div class="kv">
+      <span>Pod</span><span class="mono">{{ s.pod }}</span>
+      <span>Version</span><span class="mono">{{ s.version }}</span>
+      <span>Detail</span><span>{{ s.detail }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+# =====================================================================
+#  ServiceMonitor - tells Prometheus WHAT to scrape
+#
+#  Prometheus uses a PULL model: every 15 s it calls GET /metrics on each
+#  target. Instead of hand-writing scrape configs, the Prometheus Operator
+#  reads ServiceMonitor objects and generates the config for us.
+#
+#  This one says: "in namespace novacart, find every Service labelled
+#  novacart.io/scrape=true (catalog, order, frontend), and scrape the port
+#  named http at path /metrics". Every READY pod behind those Services
+#  becomes a target, so new HPA pods are scraped automatically.
+#
+#  Check:  Prometheus UI -> Status -> Targets -> serviceMonitor/monitoring/novacart (all UP)
+# =====================================================================
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: novacart
+  namespace: monitoring
+  labels:
+    release: monitoring          # matches the Helm release name (see values.yaml note)
+spec:
+  namespaceSelector:
+    matchNames: [novacart]
+  selector:
+    matchLabels:
+      novacart.io/scrape: "true"
+  endpoints:
+    - port: http                 # the Service port NAME, not the number
+      path: /metrics
+      interval: 15s

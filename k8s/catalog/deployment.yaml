@@ -1,0 +1,106 @@
+# =====================================================================
+#  catalog-service Deployment  (the most fully commented manifest: read this one first)
+#
+#  A Deployment says: "keep N copies (pods) of this container running".
+#  If a pod dies, the Deployment's ReplicaSet creates a new one (self-healing).
+#  If you change the image, it replaces pods gradually (rolling update).
+#
+#  DOCKERHUB_USER and IMAGE_TAG below are PLACEHOLDERS. The Jenkins deploy
+#  stage replaces them with sed before `kubectl apply`, e.g.
+#     yourname/novacart-catalog:17-a1b2c3d
+# =====================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: novacart
+  labels:
+    app: catalog
+    app.kubernetes.io/part-of: novacart
+spec:
+  # Starting number of pods. The HPA (hpa.yaml) takes over this number once it exists.
+  replicas: 2
+
+  # How to replace pods when the image changes.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # may create 1 EXTRA pod above `replicas` during an update
+      maxUnavailable: 0    # may NEVER drop below `replicas` ready pods
+                           # -> new pod must be READY before an old one is removed
+                           # -> zero downtime (together with the readinessProbe)
+
+  # How long a rollout may stall before Kubernetes reports it as failed.
+  progressDeadlineSeconds: 180
+
+  # Which pods belong to this Deployment. MUST match template.metadata.labels.
+  selector:
+    matchLabels:
+      app: catalog
+
+  # ------------- the pod "template": every pod is created from this -------------
+  template:
+    metadata:
+      labels:
+        app: catalog
+        app.kubernetes.io/part-of: novacart
+    spec:
+      # Give the app time to finish in-flight requests when the pod is stopped.
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: catalog
+          image: DOCKERHUB_USER/novacart-catalog:IMAGE_TAG
+          imagePullPolicy: IfNotPresent    # tag is unique per build, so caching is safe
+          ports:
+            - name: http                   # named port: the Service and ServiceMonitor use this name
+              containerPort: 8000
+
+          env:
+            # Read DB credentials from the Secret...
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: POSTGRES_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: POSTGRES_PASSWORD } }
+            - name: POSTGRES_DB
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: POSTGRES_DB } }
+            # ...and build the URL from them. $(VAR) refers to env vars defined ABOVE.
+            # "postgres" is the Service name -> Kubernetes DNS turns it into an IP.
+            - name: DATABASE_URL
+              value: postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+            # Downward API: tell the container its own pod name (shown in X-Served-By).
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: APP_VERSION
+              value: "IMAGE_TAG"
+
+          # REQUESTS = what the scheduler reserves for the pod (guaranteed).
+          # LIMITS   = the hard ceiling. Above the CPU limit the container is
+          #            throttled; above the memory limit it is killed (OOMKilled).
+          # The HPA percentage is measured against the CPU REQUEST:
+          #   target 50% of 100m -> scale out when average usage > 50 millicores.
+          resources:
+            requests:
+              cpu: 100m          # 100 millicores = 0.1 of one CPU core
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+
+          # READINESS: "may I receive traffic?" If it fails, the pod is removed
+          # from the Service (no traffic) but NOT restarted. /readyz checks the DB.
+          # During a rolling update, the old pod is only removed once the new
+          # pod passes this probe. That is what makes the update zero-downtime.
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+
+          # LIVENESS: "are you still alive?" If it fails repeatedly, the kubelet
+          # RESTARTS the container (RESTARTS column goes up). /healthz does not
+          # check the DB on purpose: a DB outage should not restart every app pod.
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3

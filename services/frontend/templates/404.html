@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="card empty" id="not-found">
+  <h2 style="margin-top:0">Page not found</h2>
+  <p>That product or page does not exist.</p>
+  <a class="btn" href="{{ url_for('index') }}">Back to shop</a>
+</div>
+{% endblock %}

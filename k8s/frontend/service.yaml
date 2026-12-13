@@ -1,0 +1,29 @@
+# =====================================================================
+#  frontend Service - the ONLY service exposed outside the cluster
+#
+#  NodePort opens the same port (30080) on the node's IP. With Minikube:
+#     curl http://$(minikube ip):30080          (from the EC2 host)
+#  From your laptop, use an SSH tunnel:
+#     ssh -i key.pem -L 8081:$(minikube ip):30080 ubuntu@<elastic-ip>
+#     then open http://localhost:8081
+#
+#  Service types, in order of exposure:
+#     ClusterIP (internal) < NodePort (node IP + port) < LoadBalancer (cloud LB)
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: novacart
+  labels:
+    app: frontend
+    novacart.io/scrape: "true"
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 80               # inside the cluster: http://frontend (port 80)
+      targetPort: http       # container port 5000
+      nodePort: 30080        # outside: <node-ip>:30080  (allowed range 30000-32767)

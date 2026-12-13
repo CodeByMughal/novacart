@@ -1,0 +1,64 @@
+# =====================================================================
+#  PostgreSQL Deployment
+#  (A StatefulSet is the "textbook" object for databases. A one-replica
+#   Deployment with strategy Recreate is simpler and enough for this lab;
+#   mention the StatefulSet alternative in your report.)
+# =====================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: novacart
+  labels:
+    app: postgres
+    app.kubernetes.io/part-of: novacart
+spec:
+  replicas: 1
+  # Recreate = stop the old pod BEFORE starting the new one.
+  # RollingUpdate would briefly run two Postgres pods on the same data folder,
+  # which can corrupt the database. So for the DB we accept a short downtime.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          # Load all three keys of the Secret as environment variables.
+          envFrom:
+            - secretRef:
+                name: postgres-secret
+          env:
+            # Store data in a sub-folder so Postgres never complains about a
+            # non-empty mount point (e.g. a "lost+found" folder).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: pgdata
+          persistentVolumeClaim:
+            claimName: postgres-pvc      # the pod shows its "parking ticket"

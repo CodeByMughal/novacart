@@ -1,0 +1,4 @@
+pytest>=8
+selenium==4.55.0
+requests==2.34.2
+pytest-html==4.2.0

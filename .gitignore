@@ -1,0 +1,29 @@
+# Python
+.venv/
+.venv-ft/
+__pycache__/
+*.pyc
+*.db
+.pytest_cache/
+
+# Reports and logs
+reports/
+results/
+*.log
+
+# IDE settings
+.idea/
+.vscode/
+
+# Environment variables and credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Project screenshots
+docs/screenshots/
+
+# Operating system files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,26 @@
+# =====================================================================
+#  Service - a stable name and virtual IP in front of changing pods
+#
+#  Pods come and go (scaling, crashes, rollouts) and get new IPs each time.
+#  The Service keeps one fixed DNS name, "order", and load-balances across
+#  every READY pod whose labels match `selector`.
+#  frontend calls http://order:8000.
+#
+#  ClusterIP = internal only. Only the frontend is exposed outside the cluster.
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: order
+  namespace: novacart
+  labels:
+    app: order
+    novacart.io/scrape: "true"     # the ServiceMonitor uses this label to find us
+spec:
+  type: ClusterIP
+  selector:
+    app: order
+  ports:
+    - name: http                   # named so the ServiceMonitor can refer to "http"
+      port: 8000                   # the Service's port
+      targetPort: http             # the container port NAMED "http" (8000)

@@ -1,0 +1,43 @@
+# =====================================================================
+#  HorizontalPodAutoscaler (HPA) - add/remove catalog pods based on CPU
+#
+#  Every ~15 s the HPA asks metrics-server for the pods' CPU usage and computes:
+#     desiredReplicas = ceil( currentReplicas * currentUsage / targetUsage )
+#  e.g. 2 pods at 90% average with a 50% target -> ceil(2 * 90 / 50) = 4 pods.
+#
+#  Requirements (common viva + debugging questions):
+#   * metrics-server must be running:  minikube addons enable metrics-server
+#   * the pods must have resources.requests.cpu set, or the HPA shows <unknown>
+#
+#  Watch it live:  kubectl get hpa -n novacart -w
+# =====================================================================
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: catalog-hpa
+  namespace: novacart
+spec:
+  scaleTargetRef:                 # what to scale
+    apiVersion: apps/v1
+    kind: Deployment
+    name: catalog
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50   # % of the CPU REQUEST (100m) -> 50 millicores per pod
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0      # react to load immediately
+      policies:
+        - type: Pods
+          value: 2                       # add at most 2 pods...
+          periodSeconds: 30              # ...every 30 s (a visible staircase in Grafana)
+    scaleDown:
+      # Default is 300 s (5 min) to avoid "flapping" up and down.
+      # Shortened to 60 s so the scale-down is visible during a lab demo.
+      stabilizationWindowSeconds: 60

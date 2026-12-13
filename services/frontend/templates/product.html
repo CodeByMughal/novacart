@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('index') }}" id="back-to-shop">← Back to shop</a>
+
+{% if error %}<div class="alert error" id="order-error">{{ error }}</div>{% endif %}
+
+<div class="detail">
+  <div class="card tile" id="product-image">{{ p.emoji }}</div>
+  <div class="card detail-info">
+    <span class="category">{{ p.category }}</span>
+    <h1 id="product-name">{{ p.name }}</h1>
+    <span class="price" id="product-price">${{ '%.2f'|format(p.price) }}</span>
+    <p class="desc">{{ p.description }}</p>
+
+    <div class="facts">
+      <div class="fact"><b id="product-stock">{{ p.stock }}</b>in stock</div>
+      <div class="fact"><b>2–4 days</b>delivery</div>
+      <div class="fact"><b>1 year</b>warranty</div>
+    </div>
+
+    <form method="post" action="{{ url_for('order') }}" id="order-form">
+      <input type="hidden" name="product_id" value="{{ p.id }}">
+      <div class="qty" style="margin-bottom:16px">
+        <label for="quantity">Quantity</label>
+        <input class="input" type="number" name="quantity" id="quantity" value="1" min="1" max="100" required>
+      </div>
+      <button class="btn block" type="submit" id="place-order" {% if p.stock == 0 %}disabled{% endif %}>
+        {% if p.stock == 0 %}Sold out{% else %}Place order{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

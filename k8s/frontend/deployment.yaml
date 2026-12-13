@@ -1,0 +1,60 @@
+# =====================================================================
+#  frontend Deployment
+#  Same structure as k8s/catalog/deployment.yaml (fully commented there).
+#  Differences: no database credentials (the frontend has no DB), port 5000,
+#  and it needs the addresses of BOTH back-end services.
+#
+#  2 replicas so that killing one pod (fault-tolerance demo) leaves the
+#  other serving traffic: the site never goes down.
+# =====================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: novacart
+  labels:
+    app: frontend
+    app.kubernetes.io/part-of: novacart
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  progressDeadlineSeconds: 180
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+        app.kubernetes.io/part-of: novacart
+    spec:
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: frontend
+          image: DOCKERHUB_USER/novacart-frontend:IMAGE_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+          env:
+            - name: CATALOG_URL
+              value: http://catalog:8000      # Service DNS names
+            - name: ORDER_URL
+              value: http://order:8000
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 10

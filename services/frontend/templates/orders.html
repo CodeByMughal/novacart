@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+{% if placed %}<div class="alert success" id="order-success">Order #{{ placed }} confirmed. Thanks for shopping with NovaCart.</div>{% endif %}
+{% if error %}<div class="alert error" id="orders-error">{{ error }}</div>{% endif %}
+
+<div class="section-head">
+  <h2>Your orders</h2>
+  <span class="muted">{{ orders|length }} order{{ '' if orders|length == 1 else 's' }}</span>
+</div>
+
+{% if orders %}
+<div class="card table-wrap">
+  <table id="orders-table">
+    <thead><tr><th>Order</th><th>Product</th><th class="num">Qty</th><th class="num">Total</th><th>Status</th><th>Placed</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+      <tr id="order-row-{{ o.id }}" class="{{ 'highlight' if o.id == placed }}">
+        <td class="mono">#{{ o.id }}</td>
+        <td>{{ o.emoji }} {{ o.product_name }}</td>
+        <td class="num">{{ o.quantity }}</td>
+        <td class="num"><b>${{ '%.2f'|format(o.total) }}</b></td>
+        <td><span class="badge good">{{ o.status }}</span></td>
+        <td class="muted">{{ o.created_at[:16].replace('T', ' ') }} UTC</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif not error %}
+<div class="card empty" id="no-orders">No orders yet. <a href="{{ url_for('index') }}"><u>Start shopping</u></a></div>
+{% endif %}
+{% endblock %}

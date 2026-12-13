@@ -1,0 +1,23 @@
+# =====================================================================
+#  PersistentVolumeClaim (PVC) - a REQUEST for storage, made by the APP
+#
+#  The pod never names a disk. It asks: "I need 1Gi, ReadWriteOnce, class
+#  manual". Kubernetes finds a PV that satisfies the request and BINDS them.
+#  Check it with:  kubectl get pvc -n novacart   -> STATUS must be "Bound"
+#                  and VOLUME must be "novacart-pg-pv".
+#
+#  Analogy: PV = a parking space; PVC = a parking ticket; the pod shows the ticket.
+# =====================================================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: novacart
+spec:
+  storageClassName: manual
+  volumeName: novacart-pg-pv   # bind to exactly our PV (optional, but makes it explicit)
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Shop{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="eyebrow">New season · free delivery</span>
+  <h1>Gear for the <span>curious</span>.</h1>
+  <p>Hand-picked gadgets, delivered by three microservices, one database and a lot of YAML.</p>
+  <form class="search" action="{{ url_for('index') }}" method="get" role="search">
+    <input class="input" type="search" name="q" id="search-input" value="{{ q }}" placeholder="Search products…" autocomplete="off">
+    <button class="btn" type="submit" id="search-button">Search</button>
+  </form>
+</section>
+
+{% if error %}<div class="alert error" id="catalog-error">{{ error }}</div>{% endif %}
+
+<div class="section-head">
+  <h2>{% if q %}Results for “{{ q }}”{% else %}All products{% endif %}</h2>
+  <span class="muted" id="product-count">{{ products|length }} item{{ '' if products|length == 1 else 's' }}</span>
+</div>
+
+{% if products %}
+<div class="grid" id="product-grid">
+  {% for p in products %}
+  <a class="card product-card" href="{{ url_for('product', product_id=p.id) }}" id="product-{{ p.id }}" data-name="{{ p.name }}">
+    <div class="tile">{{ p.emoji }}</div>
+    <div>
+      <p class="product-name">{{ p.name }}</p>
+      <span class="category">{{ p.category }}</span>
+    </div>
+    <div class="card-row">
+      <span class="price">${{ '%.2f'|format(p.price) }}</span>
+      {% if p.stock == 0 %}<span class="badge bad">Sold out</span>
+      {% elif p.stock <= 5 %}<span class="badge warn">Only {{ p.stock }} left</span>
+      {% else %}<span class="badge good">In stock</span>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% elif not error %}
+<div class="card empty" id="no-results">No products match “{{ q }}”. <a href="{{ url_for('index') }}"><u>Clear search</u></a></div>
+{% endif %}
+{% endblock %}

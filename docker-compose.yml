@@ -1,0 +1,53 @@
+# =====================================================================
+#  docker-compose.yml - run the whole app on your laptop for development
+#     docker compose up --build        then open http://localhost:5000
+#     docker compose down -v           stop and delete the DB volume
+#
+#  Compose creates one private network for these containers. On it, each
+#  container can reach the others BY SERVICE NAME (catalog, order, postgres).
+#  Kubernetes does the same thing later with Services + cluster DNS, which
+#  is why the URLs below do not change between Compose and Kubernetes.
+# =====================================================================
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: novacart
+      POSTGRES_PASSWORD: novacart-dev-password   # dev only; Kubernetes uses a Secret
+      POSTGRES_DB: novacart
+    volumes:
+      - pgdata:/var/lib/postgresql/data           # named volume = data survives restarts
+    healthcheck:                                  # "is Postgres ready for connections?"
+      test: ["CMD-SHELL", "pg_isready -U novacart -d novacart"]
+      interval: 3s
+      retries: 20
+
+  catalog:
+    build: ./services/catalog-service             # build from that folder's Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg2://novacart:novacart-dev-password@postgres:5432/novacart
+    depends_on:
+      postgres: { condition: service_healthy }    # wait for the healthcheck, not just "started"
+    ports: ["8001:8000"]                          # host:container - for poking it with curl
+
+  order:
+    build: ./services/order-service
+    environment:
+      DATABASE_URL: postgresql+psycopg2://novacart:novacart-dev-password@postgres:5432/novacart
+      CATALOG_URL: http://catalog:8000            # "catalog" = the service name above
+    depends_on:
+      postgres: { condition: service_healthy }
+      catalog: { condition: service_started }
+    ports: ["8002:8000"]
+
+  frontend:
+    build: ./services/frontend
+    environment:
+      CATALOG_URL: http://catalog:8000
+      ORDER_URL: http://order:8000
+    depends_on: [catalog, order]
+    ports: ["5000:5000"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,8 @@
+# Force Linux line endings: Windows CRLF breaks shell scripts and the Jenkinsfile on Ubuntu
+* text=auto
+*.sh text eol=lf
+Jenkinsfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.py text eol=lf
+*.png binary

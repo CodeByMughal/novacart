@@ -1,0 +1,31 @@
+# =====================================================================
+#  PersistentVolume (PV) - a piece of real storage, created by the ADMIN
+#
+#  Pods are disposable: when a pod dies, its container filesystem dies too.
+#  A database must not lose its data that way, so the data lives on a PV,
+#  which exists independently of any pod.
+#
+#  hostPath = a folder on the Minikube node. Fine for a one-node lab cluster;
+#  real clusters use cloud disks (AWS EBS, etc.) instead.
+#
+#  A PV is CLUSTER-WIDE (no namespace). That is why deleting the novacart
+#  namespace does NOT delete it, and the cleanup stage removes it separately.
+# =====================================================================
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: novacart-pg-pv
+  labels:
+    app.kubernetes.io/part-of: novacart
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce            # one node may mount it read-write at a time
+  persistentVolumeReclaimPolicy: Retain   # keep the data if the claim is deleted
+  storageClassName: manual     # MUST match the PVC. Without it, Minikube's default
+                               # "standard" class would create a different volume
+                               # and this PV would sit unused.
+  hostPath:
+    path: /data/novacart-pg    # /data survives Minikube restarts
+    type: DirectoryOrCreate

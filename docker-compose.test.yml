@@ -1,0 +1,56 @@
+# =====================================================================
+#  docker-compose.test.yml - TEMPORARY test environment for Jenkins Stage 5
+#
+#  Differences from docker-compose.yml:
+#   * uses the images Jenkins JUST BUILT (no `build:`), selected by IMAGE_TAG
+#     -> we test exactly what we are about to deploy
+#   * adds a Selenium container (a real Chrome, driven remotely by the tests)
+#   * no published ports: everything talks inside the private network
+#   * the network has a fixed name so the test-runner container can join it
+#
+#  Jenkins runs:
+#    IMAGE_TAG=17-a1b2c3d DOCKERHUB_USER=you docker compose -f docker-compose.test.yml -p novacart-test up -d
+# =====================================================================
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: novacart
+      POSTGRES_PASSWORD: test-password
+      POSTGRES_DB: novacart
+    tmpfs: [/var/lib/postgresql/data]          # RAM disk: fast and wiped on shutdown
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U novacart -d novacart"]
+      interval: 2s
+      retries: 30
+
+  catalog:
+    image: ${DOCKERHUB_USER}/novacart-catalog:${IMAGE_TAG}
+    environment:
+      DATABASE_URL: postgresql+psycopg2://novacart:test-password@postgres:5432/novacart
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  order:
+    image: ${DOCKERHUB_USER}/novacart-order:${IMAGE_TAG}
+    environment:
+      DATABASE_URL: postgresql+psycopg2://novacart:test-password@postgres:5432/novacart
+      CATALOG_URL: http://catalog:8000
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  frontend:
+    image: ${DOCKERHUB_USER}/novacart-frontend:${IMAGE_TAG}
+    environment:
+      CATALOG_URL: http://catalog:8000
+      ORDER_URL: http://order:8000
+    depends_on: [catalog, order]
+
+  selenium:
+    image: selenium/standalone-chrome:latest
+    shm_size: 2gb                              # Chrome crashes with Docker's default 64 MB /dev/shm
+
+networks:
+  default:
+    name: novacart-test                        # fixed name; the pytest container joins it

@@ -1,0 +1,33 @@
+# =====================================================================
+#  Load generator for the HPA demo (brief item 6.b.iii)
+#
+#  A tiny busybox Deployment that calls catalog's /burn endpoint in a loop.
+#  It starts at 0 replicas. scripts/hpa-ramp.sh scales IT up (1 -> 2 -> 4 -> 8)
+#  to increase load gradually, and you watch catalog's HPA respond.
+# =====================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-gen
+  namespace: novacart
+  labels:
+    app: load-gen
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: load-gen
+  template:
+    metadata:
+      labels:
+        app: load-gen
+    spec:
+      containers:
+        - name: load
+          image: busybox:1.36
+          command: ["/bin/sh", "-c"]
+          args:
+            - while true; do wget -q -O /dev/null "http://catalog:8000/burn?ms=40"; done
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { cpu: 100m, memory: 32Mi }

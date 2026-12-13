@@ -1,0 +1,61 @@
+# =====================================================================
+#  values.yaml - our settings for the kube-prometheus-stack Helm chart
+#
+#  Helm is a package manager for Kubernetes. A "chart" is a bundle of YAML
+#  templates; values.yaml overrides its defaults. This one chart installs:
+#    * Prometheus (+ the Prometheus Operator that manages it)
+#    * Grafana, already wired to Prometheus as a data source
+#    * node-exporter        - machine metrics (CPU, RAM, disk of the node)
+#    * kube-state-metrics   - object state (replicas, restarts, HPA, pod ready)
+#    * kubelet/cAdvisor scraping - per-container CPU and memory
+#
+#  Install (the Jenkins Monitoring stage does this):
+#    helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+#      -n monitoring --create-namespace -f monitoring/values.yaml
+# =====================================================================
+
+# Not needed for this project; turning it off saves memory on Minikube.
+alertmanager:
+  enabled: false
+
+# Minikube does not expose these control-plane components the way the chart
+# expects, so their targets would show as DOWN. Disable them to keep the
+# Prometheus Targets page clean (good for screenshots).
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+grafana:
+  adminUser: admin
+  adminPassword: REPLACE_WITH_GRAFANA_PASSWORD     # change it; mask it in screenshots
+  service:
+    type: NodePort
+    nodePort: 30300                        # http://<minikube-ip>:30300
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard             # any ConfigMap with this label is loaded
+      labelValue: "1"                      # as a dashboard automatically
+  defaultDashboardsTimezone: browser
+
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090                        # http://<minikube-ip>:30090
+  prometheusSpec:
+    scrapeInterval: 15s                    # how often Prometheus PULLS metrics
+    retention: 2d
+    # By default the operator only picks up ServiceMonitors that carry the label
+    # release=<helm release name>. Setting these to false makes it pick up ALL
+    # ServiceMonitors. Our ServiceMonitor carries the label anyway, so it works
+    # both ways; this is the #1 reason "my app metrics never appear".
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+      limits:   { memory: 1Gi }

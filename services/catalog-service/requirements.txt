@@ -1,0 +1,7 @@
+fastapi==0.167.0
+uvicorn==0.54.0
+sqlalchemy==2.1.10
+psycopg2-binary>=2.9
+prometheus-fastapi-instrumentator==8.1.1
+httpx==0.29.0
+pytest>=8
