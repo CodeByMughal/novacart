@@ -5,8 +5,8 @@
 #    run | users | HPA
 #    1   |  20   | off  (catalog fixed at 1 replica)
 #    2   |  20   | on
-#    3   | 150   | off
-#    4   | 150   | on
+#    3   | 75   | off
+#    4   | 75   | on
 #
 #  Usage:  bash load/run_scenarios.sh            (5 minutes per run by default)
 #          DURATION=3m bash load/run_scenarios.sh
@@ -52,8 +52,8 @@ run() {   # run <name> <users> <spawn-rate>
 
 hpa_off; run normal_hpa_off 20 2
 hpa_on;  run normal_hpa_on  20 2
-hpa_off; run high_hpa_off  150 10
-hpa_on;  run high_hpa_on   150 10
+hpa_off; run high_hpa_off  75 10
+hpa_on;  run high_hpa_on   75 10
 
 echo
 echo "Done. Key numbers are in $OUT/*_stats.csv (row 'Aggregated'):"

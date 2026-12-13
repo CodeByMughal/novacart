@@ -268,7 +268,18 @@ pipeline {
 
                     echo "== Namespace, database secret, storage, database =="
                     kubectl apply -f k8s/namespace.yaml
-                    kubectl apply -f k8s/postgres/
+                    '''
+                withCredentials([
+                    string(credentialsId: 'postgres-password',
+                           variable: 'DB_PASSWORD')
+                ]) {
+                    sh 'bash scripts/create-secrets.sh postgres'
+                }
+                sh '''
+                    kubectl apply -f k8s/postgres/pv.yaml
+                    kubectl apply -f k8s/postgres/pvc.yaml
+                    kubectl apply -f k8s/postgres/service.yaml
+                    kubectl apply -f k8s/postgres/deployment.yaml
                     kubectl rollout status deploy/postgres -n $NS --timeout=180s
 
                     echo "== Application services (image tag ${IMAGE_TAG}) =="
@@ -328,6 +339,12 @@ pipeline {
         stage('7. Monitoring') {
             when { expression { params.INSTALL_MONITORING } }
             steps {
+                    withCredentials([
+                    string(credentialsId: 'grafana-password',
+                        variable: 'GRAFANA_PASSWORD')
+                ]) {
+            sh 'bash scripts/create-secrets.sh grafana'
+        }
                 sh '''
                     helm repo add prometheus-community https://prometheus-community.github.io/helm-charts || true
                     helm repo update

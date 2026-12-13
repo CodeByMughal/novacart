@@ -22,7 +22,7 @@ spec:
     kind: Deployment
     name: catalog
   minReplicas: 1
-  maxReplicas: 6
+  maxReplicas: 3
   metrics:
     - type: Resource
       resource:

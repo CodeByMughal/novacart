@@ -31,8 +31,10 @@ kubeProxy:
   enabled: false
 
 grafana:
-  adminUser: admin
-  adminPassword: REPLACE_WITH_GRAFANA_PASSWORD     # change it; mask it in screenshots
+  admin:
+    existingSecret: grafana-admin-secret
+    userKey: admin-user
+    passwordKey: admin-password     # change it; mask it in screenshots
   service:
     type: NodePort
     nodePort: 30300                        # http://<minikube-ip>:30300
