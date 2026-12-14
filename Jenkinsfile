@@ -378,7 +378,12 @@ pipeline {
         // Skipped when KEEP_DEPLOYMENT is ticked (for demos).
         // =============================================================
         stage('8. Cleanup') {
-            when { expression { !params.KEEP_DEPLOYMENT } }
+            when {
+    allOf {
+        triggeredBy 'UserIdCause'
+        expression { !params.KEEP_DEPLOYMENT }
+    }
+}
             steps {
                 echo "Verification window: ${params.CLEANUP_DELAY_MIN} minute(s). Check the app and Grafana now."
                 sleep(time: params.CLEANUP_DELAY_MIN.toInteger(), unit: 'MINUTES')
